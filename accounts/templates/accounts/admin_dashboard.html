@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block page_title %}Tableau de bord administrateur{% endblock %}
+{% block content %}
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.total_users }}</div>
+      <div class="stat-label">Utilisateurs</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.total_personnel }}</div>
+      <div class="stat-label">Personnel</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.total_patients }}</div>
+      <div class="stat-label">Patients</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.sensitive_shared_count }}</div>
+      <div class="stat-label">Partages sensibles actifs</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.sensitive_access_events }}</div>
+      <div class="stat-label">Acces sensibles (30 derniers)</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-value">{{ stats.sensitive_access_denied_count }}</div>
+      <div class="stat-label">Acces sensibles refuses</div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title">Personnel</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nom</th><th>Email</th><th>Role</th></tr></thead>
+      <tbody>
+        {% for p in personnel %}
+        <tr>
+          <td>{{ p.user.get_full_name|default:p.user.username }}</td>
+          <td>{{ p.user.email|default:"-" }}</td>
+          <td>{{ p.get_role_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">Aucun personnel</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Informations personnelles des patients</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Date naissance</th>
+          <th>Genre</th>
+          <th>Telephone</th>
+          <th>Email</th>
+          <th>Adresse</th>
+          <th>ID national</th>
+          <th>Groupe sanguin</th>
+          <th>Assurance</th>
+          <th>Contact urgence</th>
+          <th>Medecin traitant</th>
+          <th>Partage sensible</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for patient in patients %}
+        <tr>
+          <td><strong>{{ patient.first_name }} {{ patient.last_name }}</strong></td>
+          <td>{{ patient.date_of_birth|date:"d/m/Y" }}</td>
+          <td>{{ patient.get_gender_display }}</td>
+          <td>{{ patient.phone|default:"-" }}</td>
+          <td>{{ patient.email|default:"-" }}</td>
+          <td>{{ patient.address|default:"-" }}</td>
+          <td>{{ patient.national_id|default:"-" }}</td>
+          <td>{{ patient.blood_type|default:"-" }}</td>
+          <td>{{ patient.insurance_provider|default:"-" }} / {{ patient.insurance_number|default:"-" }}</td>
+          <td>{{ patient.emergency_contact_name|default:"-" }} ({{ patient.emergency_contact_phone|default:"-" }})</td>
+          <td>
+            {% if patient.treating_doctor %}
+              Dr. {{ patient.treating_doctor.first_name }} {{ patient.treating_doctor.last_name }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            {% if patient.record and patient.record.share_sensitive_with_treating_doctor %}
+              <span class="badge badge-green">Actif</span>
+            {% else %}
+              <span class="badge badge-gray">Inactif</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:8px;">
+              <a href="{% url 'patients:patient_detail' patient.pk %}" class="btn btn-secondary btn-sm">Profil</a>
+              <a href="{% url 'doctors:patient_record' patient.pk %}" class="btn btn-primary btn-sm">Dossier medical</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="13">Aucun patient</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div class="card-header">
+    <span class="card-title">Journal des acces aux donnees sensibles</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Acteur</th>
+          <th>Role</th>
+          <th>Patient</th>
+          <th>Resultat</th>
+          <th>Motif</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in sensitive_access_logs %}
+        <tr>
+          <td>{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
+          <td>
+            {% if log.actor %}
+              {{ log.actor.get_full_name|default:log.actor.username }}
+            {% else %}
+              Utilisateur inconnu
+            {% endif %}
+          </td>
+          <td>{{ log.details.viewer_role|default:"-" }}</td>
+          <td>{{ log.details.patient_name|default:log.object_id }}</td>
+          <td>
+            {% if log.details.access_granted %}
+              <span class="badge badge-green">Autorise</span>
+            {% else %}
+              <span class="badge badge-red">Refuse</span>
+            {% endif %}
+          </td>
+          <td>{{ log.details.reason|default:"-" }}</td>
+          <td>{{ log.ip_address|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">Aucun acces sensible journalise.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

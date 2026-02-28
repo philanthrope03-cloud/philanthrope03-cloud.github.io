@@ -1,0 +1,62 @@
+﻿{% extends "base.html" %}
+{% block title %}Messagerie{% endblock %}
+{% block page_title %}Messagerie{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;gap:20px;align-items:flex-start;">
+      <div style="flex:1;">
+        <h3>Composer</h3>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label">Destinataire</label>
+            {{ form.recipient }}
+            {% if form.recipient.errors %}<div class="form-error">{{ form.recipient.errors }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sujet</label>
+            {{ form.subject }}
+            {% if form.subject.errors %}<div class="form-error">{{ form.subject.errors }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message</label>
+            {{ form.body }}
+            {% if form.body.errors %}<div class="form-error">{{ form.body.errors }}</div>{% endif %}
+          </div>
+          <button class="btn btn-primary" type="submit">Envoyer</button>
+        </form>
+      </div>
+      <div style="flex:1;">
+        <h3>Boite de reception</h3>
+        {% if threads %}
+          {% for m in threads %}
+            <div class="card" style="margin-bottom:12px;">
+              <div class="card-body">
+                <h5>{{ m.subject|default:'(sans objet)' }}</h5>
+                <div style="font-size:.8rem;color:var(--text-muted);">{{ m.sender.get_full_name|default:m.sender.username }} - {{ m.created_at|date:'d/m/Y H:i' }}</div>
+                <p style="margin-top:8px;">{{ m.body|linebreaks }}</p>
+                <a href="{% url 'appointments:reply_message' m.id %}" class="btn btn-secondary btn-sm">Repondre</a>
+              </div>
+
+              {% if m.replies.exists %}
+                <div class="card-body" style="background:#f8fafc;border-top:1px solid var(--border);">
+                  {% for reply in m.replies.all reversed %}
+                    <div style="border-left:3px solid #e2e8f0; padding-left:10px; margin-bottom:8px;">
+                      <div style="font-size:.8rem;color:var(--text-muted);">{{ reply.sender.get_full_name|default:reply.sender.username }} - {{ reply.created_at|date:'d/m/Y H:i' }}</div>
+                      <div style="margin-top:4px;">{{ reply.body|linebreaks }}</div>
+                      <div style="margin-top:4px;"><a href="{% url 'appointments:reply_message' reply.id %}" class="btn btn-secondary btn-sm">Repondre</a></div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p>Aucun message</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

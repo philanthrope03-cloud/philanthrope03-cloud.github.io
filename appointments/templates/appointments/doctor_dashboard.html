@@ -1,0 +1,41 @@
+﻿{% extends "base.html" %}
+{% block title %}Tableau mÃ©decin{% endblock %}
+{% block page_title %}Mes rendez-vous{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Patient</th><th>Motif</th><th>Statut</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for appt in appointments %}
+        <tr>
+          <td>{{ appt.appointment_date|date:"d/m/Y H:i" }}</td>
+          <td>{{ appt.patient.first_name }} {{ appt.patient.last_name }}</td>
+          <td>{{ appt.reason|truncatechars:60 }}</td>
+          <td>{{ appt.get_status_display }}</td>
+          <td>
+            {% if appt.status == 'PENDING' %}
+            <form method="post" action="{% url 'appointments:confirm_appointment' appt.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button class="btn btn-primary">Confirmer</button>
+            </form>
+            <form method="post" action="{% url 'appointments:decline_appointment' appt.id %}" style="display:inline; margin-left:8px;">
+              {% csrf_token %}
+              <button class="btn btn-danger">Refuser</button>
+            </form>
+            {% else %}
+            â€”
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">Aucun rendez-vous</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

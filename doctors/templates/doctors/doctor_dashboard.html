@@ -1,0 +1,220 @@
+﻿{% extends "base.html" %}
+{% block title %}Tableau de bord Médecin{% endblock %}
+{% block page_title %}
+{% if doctor %}Dr. {{ doctor.first_name }} {{ doctor.last_name }}{% else %}Tableau de bord{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+{% if doctor %}{{ doctor.get_speciality_display }} â€” {% if doctor.available %}<span style="color:var(--success)">
+    Disponible
+</span>{% else %}<span style="color:var(--danger)">Indisponible</span>{% endif %}{% endif %}
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'appointments:appointments_inbox' %}" class="btn btn-secondary">
+    Messagerie{% if unread_count %} ({{ unread_count }}){% endif %}
+</a>
+{% endblock %}
+{% block content %}
+
+{% if not doctor %}
+<div class="alert alert-warning" style="margin-bottom:24px;">
+    Votre profil médecin n'est pas encore lié à ce compte. Contactez l'administration.
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#dbeafe;">
+            <svg viewBox="0 0 24 24" fill="#1e40af">
+                <path
+                    d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z" />
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ appointments|length }}</div>
+            <div class="stat-label">Rendez-vous</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#dcfce7;">
+            <svg viewBox="0 0 24 24" fill="#166534">
+                <path
+                    d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ patients|length }}</div>
+            <div class="stat-label">Patients suivis</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fef9c3;">
+            <svg viewBox="0 0 24 24" fill="#854d0e">
+                <path
+                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ appointments|length }}</div>
+            <div class="stat-label">En attente</div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <!-- Appointments -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Mes rendez-vous</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Patient</th>
+                        <th>Motif</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                    <tr>
+                        <td style="white-space:nowrap;">{{ appt.appointment_date|date:"d/m/Y" }}<br><small
+                                style="color:var(--text-muted);">{{ appt.appointment_date|date:"H:i" }}</small></td>
+                        <td><a href="{% url 'patients:patient_detail' appt.patient.pk %}"
+                                style="color:var(--primary);text-decoration:none;font-weight:600;">{{
+                                appt.patient.first_name }} {{ appt.patient.last_name }}</a></td>
+                        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                            title="{{ appt.reason }}">{{ appt.reason }}</td>
+                        <td>
+                            {% if appt.status == 'PENDING' %}
+                                <div>
+                                    <span class="badge badge-yellow">{{ appt.get_status_display }}</span>
+                                </div>
+                                <div style="margin-top:8px;display:flex;gap:8px;">
+                                    <form method="post" action="{% url 'appointments:confirm_appointment' appt.pk %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-primary btn-sm">Confirmer</button>
+                                    </form>
+                                    <form method="post" action="{% url 'appointments:decline_appointment' appt.pk %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm">Refuser</button>
+                                    </form>
+                                </div>
+                            {% elif appt.status == 'CONFIRMED' %}
+                                <span class="badge badge-blue">{{ appt.get_status_display }}</span>
+                            {% elif appt.status == 'COMPLETED' %}
+                                <span class="badge badge-green">{{ appt.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge badge-red">{{ appt.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <p>Aucun rendez-vous.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Patients list -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Mes patients</span>
+            <a href="{% url 'patients:patient_list' %}" class="btn btn-secondary btn-sm">Voir tous</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Téléphone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in patients %}
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <div
+                                    style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:white;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                    {{ p.first_name|first }}{{ p.last_name|first }}</div>
+                                <div>
+                                    <div style="font-weight:600;font-size:.88rem;">{{ p.first_name }} {{ p.last_name }}
+                                    </div>
+                                    <div style="font-size:.75rem;color:var(--text-muted);">{{ p.email|default:"â€”" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ p.phone }}</td>
+                        <td style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a href="{% url 'patients:patient_detail' p.pk %}" class="btn btn-secondary btn-sm">Voir</a>
+                            {% if p.user %}
+                            <a href="{% url 'appointments:appointments_inbox' %}?recipient={{ p.user_id }}" class="btn btn-primary btn-sm">Message</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">
+                            <div class="empty-state">
+                                <p>Aucun patient.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <span class="card-title">Messages patients</span>
+        <a href="{% url 'appointments:appointments_inbox' %}" class="btn btn-secondary btn-sm">Ouvrir la messagerie</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>De</th>
+                    <th>Sujet</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for thread in message_threads %}
+                <tr>
+                    <td>{{ thread.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>{{ thread.sender.get_full_name|default:thread.sender.username }}</td>
+                    <td>{{ thread.subject|default:"(sans objet)" }}</td>
+                    <td>
+                        <a href="{% url 'appointments:reply_message' thread.pk %}" class="btn btn-secondary btn-sm">Répondre</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <p>Aucun message pour le moment.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

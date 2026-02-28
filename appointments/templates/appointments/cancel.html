@@ -1,0 +1,19 @@
+﻿{% extends "base.html" %}
+{% block title %}Annuler un rendez-vous{% endblock %}
+{% block page_title %}Annuler le rendez-vous{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <p>Voulez-vous vraiment annuler le rendez-vous prÃ©vu le <strong>{{ appointment.appointment_date|date:"d/m/Y H:i" }}</strong> avec <strong>{{ appointment.doctor }}</strong> ?</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.confirm }}
+      <div style="margin-top:12px;">
+        <button class="btn btn-danger" type="submit">Confirmer l'annulation</button>
+        <a class="btn btn-secondary" href="{% url 'patients:patient_dashboard' %}">Retour</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

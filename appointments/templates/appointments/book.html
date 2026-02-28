@@ -1,0 +1,33 @@
+﻿{% extends "base.html" %}
+{% block title %}Demander un rendez-vous{% endblock %}
+{% block page_title %}Demander un rendez-vous{% endblock %}
+{% block page_subtitle %}Choisissez un medecin et une date{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Medecin</label>
+        {{ form.doctor }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date et heure</label>
+        {{ form.appointment_date }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duree (minutes)</label>
+        {{ form.duration_minutes }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Motif</label>
+        {{ form.reason }}
+      </div>
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">Demander le rendez-vous</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

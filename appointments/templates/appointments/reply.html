@@ -1,0 +1,24 @@
+﻿{% extends "base.html" %}
+{% block title %}RÃ©pondre{% endblock %}
+{% block page_title %}RÃ©pondre au message{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h4>Ã€ : {{ parent.sender.get_full_name|default:parent.sender.username }}</h4>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.recipient }}
+      <div class="form-group">
+        <label class="form-label">Sujet</label>
+        {{ form.subject }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        {{ form.body }}
+      </div>
+      <button class="btn btn-primary" type="submit">Envoyer la rÃ©ponse</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

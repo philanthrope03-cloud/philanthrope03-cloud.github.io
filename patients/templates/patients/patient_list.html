@@ -1,0 +1,72 @@
+﻿{% extends "base.html" %}
+{% block title %}Liste des Patients{% endblock %}
+{% block page_title %}Patients{% endblock %}
+{% block page_subtitle %}{{ patients.count }} patient(s) enregistré(s){% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'patients:patient_create' %}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px">
+        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+    </svg>
+    Nouveau patient
+</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nom complet</th>
+                    <th>Date de naissance</th>
+                    <th>Genre</th>
+                    <th>Téléphone</th>
+                    <th>Email</th>
+                    <th>Compte</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in patients %}
+                <tr>
+                    <td><span style="color:var(--text-muted);font-size:.8rem;">{{ forloop.counter }}</span></td>
+                    <td>
+                        <div style="font-weight:600;">{{ p.first_name }} {{ p.last_name }}</div>
+                    </td>
+                    <td>{{ p.date_of_birth|date:"d/m/Y" }}</td>
+                    <td>{{ p.get_gender_display }}</td>
+                    <td>{{ p.phone }}</td>
+                    <td>{{ p.email|default:"â€”" }}</td>
+                    <td>
+                        {% if p.user %}
+                        {% if p.user.has_usable_password %}
+                        <span class="badge badge-green">Actif</span>
+                        {% else %}
+                        <span class="badge badge-yellow">En attente</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="badge badge-gray">Sans compte</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'patients:patient_detail' p.pk %}" class="btn btn-secondary btn-sm">Voir</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                            </svg>
+                            <p>Aucun patient enregistré.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

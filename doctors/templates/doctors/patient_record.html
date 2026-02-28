@@ -1,0 +1,73 @@
+﻿{% extends "base.html" %}
+{% block title %}Dossier patient - {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h3>Dossier de {{ patient.first_name }} {{ patient.last_name }}</h3>
+    <p>
+      <strong>Medecin traitant:</strong>
+      {% if patient.treating_doctor %}
+        Dr. {{ patient.treating_doctor.first_name }} {{ patient.treating_doctor.last_name }}
+      {% else %}
+        Non defini
+      {% endif %}
+    </p>
+    {% if record %}
+      <p><strong>Etat actuel:</strong> {{ record.current_state|linebreaks }}</p>
+      <p><strong>Antecedents:</strong> {{ record.medical_history|linebreaks }}</p>
+      <p><strong>Medicaments:</strong> {{ record.medications|linebreaks }}</p>
+      <p><strong>Allergies:</strong> {{ record.allergies|linebreaks }}</p>
+      <p><strong>Urgent:</strong> {% if record.urgent %}Oui{% else %}Non{% endif %}</p>
+      <hr style="margin:16px 0;">
+      <h4>Informations sensibles</h4>
+      {% if can_view_sensitive %}
+        {% if is_admin_viewer %}
+          <p><em>Acces administrateur: affichage complet.</em></p>
+        {% endif %}
+        <p><strong>Historique sensible:</strong> {{ record.sensitive_medical_history|default:"-"|linebreaks }}</p>
+        <p><strong>Traitements sensibles:</strong> {{ record.sensitive_current_treatment|default:"-"|linebreaks }}</p>
+        <p><strong>Notes sensibles:</strong> {{ record.sensitive_notes|default:"-"|linebreaks }}</p>
+      {% else %}
+        {% if not patient.treating_doctor %}
+          <p>Aucune donnee sensible partagee: medecin traitant non defini par le patient.</p>
+        {% elif not viewer_doctor %}
+          <p>Les donnees sensibles sont reservees au medecin traitant du patient.</p>
+        {% elif patient.treating_doctor_id != viewer_doctor.id %}
+          <p>Acces refuse: vous n'etes pas le medecin traitant de ce patient.</p>
+        {% elif not record.share_sensitive_with_treating_doctor %}
+          <p>Le patient n'a pas active le partage de ses donnees sensibles.</p>
+        {% else %}
+          <p>Les donnees sensibles ne sont pas accessibles.</p>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      <p>Aucune information medicale renseignee.</p>
+    {% endif %}
+
+    {% if can_schedule_appointment %}
+      <h4>Programmer un rendez-vous pour ce patient</h4>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" type="submit">Programmer et confirmer</button>
+      </form>
+    {% elif is_admin_viewer %}
+      <p style="margin-top:12px;color:var(--text-muted);">
+        La planification de rendez-vous est reservee aux comptes medecins.
+      </p>
+    {% endif %}
+
+    <div style="margin-top:12px;display:flex;gap:10px;">
+      <form method="post" action="{% url 'doctors:patient_mark_urgent' patient.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Marquer comme urgent</button>
+      </form>
+      {% if is_admin_viewer %}
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">Retour au tableau</a>
+      {% else %}
+        <a href="{% url 'doctors:doctor_dashboard' %}" class="btn btn-secondary">Retour au tableau</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
